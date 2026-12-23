@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
-## 2.0.0 (unreleased)
+## [2.0.0](https://github.com/yaph/traste/releases/tag/2.0.0) - 2026-12-23
+
+<small>[Compare with 1.0.0](https://github.com/yaph/traste/compare/1.0.0...2.0.0)</small>
 
 ### Breaking changes
 
