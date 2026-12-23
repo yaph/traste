@@ -35,3 +35,10 @@ test('instrument presets, custom tuning and invalid ranges', () => {
         expect(() => validateInstrument({ ...ukulele, ...patch })).toThrow();
     }
 });
+
+test('only accidental b becomes a flat sign', () => {
+    for (const [name, label] of [['b', 'B'], ['bb', 'B♭'], ['bb2', 'B♭2'], ['c#4', 'C♯4']]) {
+        expect(noteLabel(name)).toBe(label);
+        expect(noteIndex(name)).toBe(noteIndex(name[0].toUpperCase() + name.slice(1)));
+    }
+});

@@ -1,6 +1,6 @@
 import { select as D3Select } from 'd3-selection';
 import { noteColor } from 'cromatica';
-import { midi as midiNote } from '@tonaljs/note';
+import { get as getNote, midi as midiNote } from '@tonaljs/note';
 
 import { validateInstrument } from './instruments';
 import type { Instrument } from './instruments';
@@ -302,7 +302,7 @@ export class Fretboard {
             .attr('tabindex', 0)
             .attr(
                 'aria-label',
-                `${note}, string ${string_idx + 1}, ${fret_idx === 0 ? 'open string' : `fret ${fret_idx}`}`
+                `${label}, string ${string_idx + 1}, ${fret_idx === 0 ? 'open string' : `fret ${fret_idx}`}`
             );
 
         drawCircle(
@@ -310,7 +310,7 @@ export class Fretboard {
             cx,
             cy,
             this.dim.note_radius,
-            noteColor(note),
+            noteColor(getNote(note).pc),
             '#999999',
             this.dim.note_radius * 0.1,
             note

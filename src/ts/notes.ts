@@ -75,5 +75,5 @@ export function noteIndex(name: string): number {
  * @returns note label
  */
 export function noteLabel(name: string): string {
-    return name.replace(/b/g, '♭').replace(/#/g, '♯');
+    return name.replace(/^[a-g]/, letter => letter.toUpperCase()).replace(/b/g, '♭').replace(/#/g, '♯');
 }

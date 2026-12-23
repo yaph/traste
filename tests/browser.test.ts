@@ -116,3 +116,18 @@ test('resizing preserves focus, note identity, DOM order and the viewBox', async
     expect(await page.locator('svg').count()).toBe(0);
     await page.close();
 });
+
+test('lowercase names render with the corresponding pitch-class colors', async () => {
+    const page = await boardPage();
+    for (const [name, pitch, label] of [['b', 'B', 'B'], ['bb', 'Bb', 'B♭'], ['bb2', 'Bb', 'B♭2']]) {
+        const sample = async (value: string) => {
+            await page.evaluate(`uke.drawNotes([${JSON.stringify(value)}])`);
+            const note = page.locator('.note').first();
+            return [await note.locator('text').textContent(), await note.locator('circle').evaluate(el => el.style.fill)];
+        };
+        const [, color] = await sample(pitch);
+        expect(color).toBeTruthy();
+        expect(await sample(name)).toEqual([label, color]);
+    }
+    await page.close();
+});
