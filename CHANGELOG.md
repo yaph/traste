@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## 2.0.0 (unreleased)
+
+### Breaking changes
+
+- `drawNotes()` replaces the current selection. Use `addNotes()` to layer notes. Each string and fret pair holds one note.
+- Invalid instrument configurations and out-of-range positions now throw. Include an octave in every tuning note and supply one positive gauge per string.
+- Fretboards fill the container's content width by default. The former 95% width and minimum width have been removed.
+- The package exports map exposes the root entry point and `dist/*`. Replace deep source imports with named exports from `traste`.
+
+See the [migration guide](MIGRATION.md) for examples.
+
+### Added
+
+- Add a bass preset, instrument validation, note helpers and public TypeScript types.
+- Dispatch bubbling `traste:note` events with the note, MIDI number, string and fret. Activate notes by clicking or pressing Enter or Space.
+- Add `resize()`, `destroy()` and `fretboardAspectRatio()` for sizing, cleanup and reserving space before rendering.
+- Provide ES module and CommonJS builds alongside both browser bundles.
+- Add Bun tests and GitHub Actions checks for types, builds, packaging and browser behavior.
+
+### Fixed
+
+- Scale the SVG and its labels through the viewBox to fit narrow and padded containers and preserve keyboard focus on resize ([#10](https://github.com/yaph/traste/issues/10)).
+- Handle lowercase note letters, flats and octave suffixes consistently in note calculations, labels and colors.
+- Resolve package declarations from `dist/index.d.ts` and depend directly on `@tonaljs/note`.
+
 ## [1.0.0](https://github.com/yaph/traste/releases/tag/1.0.0) - 2026-04-14
 
 <small>[Compare with 0.3.0](https://github.com/yaph/traste/compare/0.3.0...1.0.0)</small>

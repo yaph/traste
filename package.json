@@ -23,7 +23,9 @@
   },
   "files": [
     "src/**/*",
-    "dist/**/*"
+    "dist/**/*",
+    "MIGRATION.md",
+    "img/ukulele-fretboard.png"
   ],
   "homepage": "https://github.com/yaph/traste",
   "keywords": [

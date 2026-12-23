@@ -4,15 +4,11 @@
 
 ![Ukulele Fretboard](img/ukulele-fretboard.png 'UkeAlong.com Ukulele Fretboard')
 
-This branch documents the upcoming 2.0.0 release. For the published version, see
-[1.0.0](https://github.com/yaph/traste/tree/1.0.0). See [MIGRATION.md](MIGRATION.md)
-for changes to note drawing and sizing.
+Upgrading from 1.0.0? See [MIGRATION.md](MIGRATION.md) for changes to note drawing and sizing.
 
 ## Install and use
 
-Install with `npm install traste` or `bun add traste`. To try 2.0.0 before
-publication, build the checkout as described below and run `npm pack`. Install
-the resulting tarball in your application.
+Install with `npm install traste` or `bun add traste`.
 
 Create a container such as `<div id="board"></div>`. Once it exists, use the
 ES module in your application to draw an E-flat major chord.
