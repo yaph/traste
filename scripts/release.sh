@@ -25,9 +25,16 @@ fi
 remote=$(git ls-remote --refs origin "$tag")
 [ -z "$remote" ] || fail "Remote tag $version already exists."
 
-make check
+command -v git-changelog >/dev/null || fail "Install git-changelog before running release checks."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+notes="$work/CHANGELOG.md"
+node scripts/release-changelog.mjs "$version" "$notes"
+if ! cmp -s CHANGELOG.md "$notes"; then
+    diff -u CHANGELOG.md "$notes" || [ "$?" -eq 1 ]
+fi
+
+make check
 archive=$(npm pack --silent --ignore-scripts --pack-destination "$work")
 (
     cd "$work"
@@ -41,6 +48,13 @@ archive=$(npm pack --silent --ignore-scripts --pack-destination "$work")
 check_tree
 echo "Verified $archive at $head."
 [ "$mode" = release ] || exit 0
+
+if ! cmp -s CHANGELOG.md "$notes"; then
+    cp "$notes" CHANGELOG.md
+    git commit -m "Update changelog for $version" -- CHANGELOG.md
+    head=$(git rev-parse HEAD)
+    check_tree
+fi
 
 # Publish exactly the archive installed above and push only this release tag.
 npm publish "$work/$archive"

@@ -34,12 +34,27 @@ GitHub Actions runs the checks on pushes and pull requests using Chrome on Ubunt
 ## Release checks
 
 Run `make check` for the local type check, build and test suite.
+
+Install [git-changelog](https://pawamoy.github.io/git-changelog/) with
+`uv tool install git-changelog` or `pipx install git-changelog`. Use a checkout
+with the release tags and full history.
+
 From a clean checkout, run `make release-check version=2.0.0` with the
 version in `package.json`. This also checks for existing tags on the local
 repository and origin, installs a fresh tarball into a temporary npm project,
 loads both module formats and verifies the packaged documentation. It needs
 network access and leaves tags and the registry unchanged.
 
-Only `make release version=2.0.0` publishes the verified tarball, creates the
-annotated tag and pushes that tag to origin. If tagging fails after publication,
+Both release commands preview the changelog diff. The generator uses the
+requested version and includes all commits since the previous tag. To supply
+curated notes instead, put a heading such as `## 2.0.0 (unreleased)` directly
+below the insertion marker. The script keeps the draft body and generates
+the dated heading and comparison link. Earlier entries stay unchanged.
+
+`make release-check` leaves the working tree unchanged. After checks pass,
+`make release version=2.0.0` commits the updated `CHANGELOG.md` locally,
+publishes the tested tarball, then tags the changelog commit and pushes only
+that tag to origin. Push the branch separately to share the commit there.
+If publication fails, retrying reuses the committed entry.
+If tagging fails after publication,
 finish the tag manually without republishing the package.
