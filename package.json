@@ -8,13 +8,14 @@
     "email": "code@ramiro.org"
   },
   "dependencies": {
-    "@tonaljs/tonal": "^4.10.0",
+    "@tonaljs/note": "^4.12.7",
     "cromatica": "^0.3.0",
     "d3-selection": "^3.0.0"
   },
   "devDependencies": {
     "@types/d3-selection": "^3.0.11",
     "esbuild": "^0.28.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.0.0"
   },
   "directories": {
@@ -42,7 +43,7 @@
     "ukulele"
   ],
   "license": "MIT",
-  "main": "dist/traste.js",
+  "main": "./dist/traste.cjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yaph/traste.git"
@@ -52,7 +53,18 @@
     "build": "bun run build:js && bun run build:types",
     "build:js": "bun ./build.mjs",
     "build:types": "bun run --bun tsc --project tsconfig.json",
-    "serve": "bun run --bun esbuild src/index.ts --bundle --outfile=dist/traste.js --format=iife --global-name=traste --watch --servedir=."
+    "serve": "bun run --bun esbuild src/index.ts --bundle --outfile=dist/traste.js --format=iife --global-name=traste --watch --servedir=.",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "test": "bun test"
   },
-  "types": "dist/traste.d.ts"
+  "types": "./dist/index.d.ts",
+  "module": "./dist/traste.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/traste.mjs",
+      "require": "./dist/traste.cjs"
+    },
+    "./dist/*": "./dist/*"
+  }
 }
