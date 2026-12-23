@@ -119,12 +119,32 @@ document.querySelector('#board').addEventListener('traste:note', event => {
 
 ## Development
 
-Use Bun, Node.js, npm and tar. For the browser tests, install Chromium with
-`bunx playwright-core install chromium` after installing dependencies or set
-`CHROMIUM_PATH` to an existing Chrome or Chromium executable.
+Use Bun, Node.js, npm and tar. Install the project dependencies first.
 
 ```sh
 bun install --frozen-lockfile
+```
+
+To run browser tests with an existing Chrome or Chromium installation, export
+`CHROMIUM_PATH` in the shell where you run the tests. For example, on Ubuntu
+with Chromium installed via Snap, run these commands to set the path and
+verify that Bun receives it.
+
+```sh
+export CHROMIUM_PATH=/snap/bin/chromium
+bun -e 'console.log(process.env.CHROMIUM_PATH)'
+```
+
+Bun should print `/snap/bin/chromium`. A shell variable can appear in
+`echo "$CHROMIUM_PATH"` even when it hasn't been exported to child processes
+like Bun.
+
+Alternatively, leave `CHROMIUM_PATH` unset and install Playwright's Chromium
+with `bunx playwright-core install chromium`.
+
+Run the checks and start the development server.
+
+```sh
 bun run typecheck
 bun run build
 bun test
