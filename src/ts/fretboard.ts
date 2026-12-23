@@ -7,6 +7,13 @@ import type { Instrument } from './instruments';
 import { noteAtPosition, noteIndex, noteLabel } from './notes';
 
 
+const STRING_SPACING = 0.65;
+
+/** Width divided by height, suitable for CSS aspect-ratio before rendering. */
+export function fretboardAspectRatio(instrument: Instrument): number {
+    return (instrument.fret_count + 1) / (STRING_SPACING * (instrument.tuning.length + 0.5));
+}
+
 type Dimension = {
     fret_distance: number;
     string_distance: number;
@@ -133,20 +140,19 @@ export class Fretboard {
 
     private boardWidth(requestedWidth?: number): number {
         const width = typeof requestedWidth === 'undefined'
-            ? this.container.getBoundingClientRect().width * 0.95
+            ? this.container.getBoundingClientRect().width
             : requestedWidth;
 
         if (!Number.isFinite(width) || width < 0) {
             throw new RangeError('Fretboard width must be a finite, non-negative number.');
         }
 
-        const min_width = 26 * (this.instrument.fret_count + 1);
-        return Math.max(min_width, width);
+        return width;
     }
 
 
     private render(requestedWidth?: number): void {
-        const width = this.boardWidth(requestedWidth);
+        const width = this.boardWidth(requestedWidth) || 1;
 
         // Replacing only this instance's SVG avoids removing unrelated content
         // that may share the container.
@@ -154,15 +160,15 @@ export class Fretboard {
         this.noteGroups.clear();
 
         const fret_distance = width / (this.instrument.fret_count + 1);
-        const string_distance = fret_distance * 0.65;
+        const string_distance = fret_distance * STRING_SPACING;
         const margin_horizontal = fret_distance * 0.8;
         const margin_vertical = string_distance * 0.5;
-        const height = string_distance * this.instrument.tuning.length + margin_vertical;
+        const height = width / fretboardAspectRatio(this.instrument);
 
         this.svg = asSelection(this.container).append('svg')
             .attr('class', 'fretboard')
-            .attr('width', width)
-            .attr('height', height)
+            .style('display', 'block')
+            .attr('width', requestedWidth ?? '100%')
             .attr('viewBox', `0 0 ${width} ${height}`);
 
         this.dim = {
@@ -198,7 +204,7 @@ export class Fretboard {
         this.resizeObserver = new ResizeObserver(() => {
             const nextWidth = this.boardWidth();
             if (Math.abs(nextWidth - this.renderedWidth) > 0.5) {
-                this.render(nextWidth);
+                this.render();
             }
         });
         this.resizeObserver.observe(this.container);
@@ -310,8 +316,7 @@ export class Fretboard {
 
         const cy = string_idx * this.dim.string_distance;
         const label = noteLabel(note);
-        const reduce = 5 * (1 - 1 / label.length);
-        const font_size = Math.max(6, (this.dim.note_radius * 1.05) - reduce);
+        const font_size = this.dim.note_radius * Math.min(1.05, 2.4 / label.length);
         const cx = fret_idx * this.dim.fret_distance - this.dim.fret_distance * 0.5;
         const openMidi = midiNote(this.instrument.tuning[string_idx]);
 

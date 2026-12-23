@@ -59,3 +59,37 @@ test('pointer and keyboard activation bubble with MIDI and position', async () =
     expect(await page.evaluate('events')).toEqual([a, a, { note: 'F', midi: 65, string: 1, fret: 1 }]);
     await page.close();
 });
+
+test('reserved space stays stable and the SVG fits narrow and padded content boxes', async () => {
+    const page = await browser.newPage();
+    await page.addScriptTag({ path: 'dist/traste.js' });
+    for (const padding of [0, 24]) {
+        await page.setContent(`<div style="width:300px"><div id="board" style="box-sizing:content-box;padding:${padding}px"></div></div>
+            <div id="below">Following content</div>`);
+        const result = await page.evaluate(`(async () => {
+            const board = document.querySelector('#board');
+            const below = document.querySelector('#below');
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            board.style.aspectRatio = traste.fretboardAspectRatio(traste.ukulele);
+            await frame();
+            const top = below.getBoundingClientRect().top;
+            const uke = new traste.Fretboard(traste.ukulele, '#board');
+            uke.drawNotes(['Bb2']);
+            await frame();
+            const svg = board.querySelector('svg');
+            const rect = svg.getBoundingClientRect();
+            const label = svg.querySelector('text').getBoundingClientRect();
+            return [below.getBoundingClientRect().top - top, rect.width,
+                board.scrollWidth - board.clientWidth, label.width > 0 && label.width < rect.width / 13];
+        })()`);
+        expect(result).toEqual([0, 300 - 2 * padding, 0, true]);
+    }
+    await page.close();
+});
+
+test('explicit width can be smaller than the former minimum', async () => {
+    const page = await boardPage();
+    await page.evaluate('uke.destroy(); new traste.Fretboard(traste.guitar, "#board", 240)');
+    expect((await page.locator('svg').boundingBox())?.width).toBe(240);
+    await page.close();
+});
