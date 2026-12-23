@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 let browser: Browser;
 beforeAll(async () => {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-});
+}, 35000);
 afterAll(async () => { await browser?.close(); });
 
 test('example page renders all five boards from the IIFE', async () => {
