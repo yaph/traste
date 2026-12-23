@@ -1,71 +1,47 @@
-# traste 2.x migration notes
+# Migrating from traste 1.0.0 to 2.0.0
 
-This source update preserves the existing `Fretboard` constructor, `drawNoteAtPosition()`,
-`drawNotes()`, and `clearNotes()` method signatures. It intentionally changes the
-meaning of `drawNotes()` to make repeated drawing predictable.
+## Choose whether to replace or add notes
 
-## Note drawing semantics
+In 1.0.0, repeated calls to `drawNotes()` accumulated notes. In 2.0.0,
+`drawNotes()` replaces the current selection. Use `addNotes()` for subsequent
+layers.
 
-`drawNotes(notes?)` now **replaces** the visible note set. `addNotes(notes?)` is the
-new additive method:
-
-```ts
-fretboard.drawNotes(['C', 'E', 'G']); // Replace the displayed notes.
-fretboard.addNotes(['D', 'F', 'A']); // Add to the displayed notes.
-fretboard.clearNotes();              // Remove all displayed notes.
+```js
+board.drawNotes(['C', 'E', 'G']);
+board.addNotes(['Bb']);          // Keep the triad and add the seventh.
+board.drawNotes(['F', 'A', 'C']); // Replace the entire selection.
 ```
 
-A note is unique by its physical position (`string`, `fret`), not by pitch. Thus,
-the same pitch can appear at multiple string/fret positions. Calling
-`drawNoteAtPosition()` again for an occupied position updates that position
-instead of appending another SVG note.
+Each string and fret pair has one note. Calling `drawNoteAtPosition()` twice
+at the same position updates it. Use `clearNotes()` to empty the diagram.
 
-## Other behavior changes
+## Update sizing
 
-- Flat note names with octave suffixes (for example, `Bb2`) are normalized by
-  pitch class for fret calculations.
-- Instrument tunings must include valid octave-qualified notes so MIDI event
-  values can be calculated correctly. `string_gauges` must have one positive
-  finite value per string. Invalid fret counts and fret markers are rejected.
-- A fret marker beyond the configured fret count is ignored, regardless of its
-  position in the marker array.
-- When the constructor's `width` argument is omitted, the fretboard observes
-  its container and redraws when the container width changes (where
-  `ResizeObserver` is available). Pass a width to keep a fixed initial width.
-- `resize(width?)` redraws the board while preserving displayed notes.
-  Supplying a width disables automatic observation until `resize()` is called
-  without an argument. `destroy()` disconnects observation and removes the SVG.
-- Note controls can be activated with Enter or Space and expose an accessible
-  label, button role, and keyboard focus.
+The default width changed from 95% of the measured container width to 100%
+of its content width. The old minimum of 26 pixels per position is gone.
+To retain the former margin, give a wrapper 95% width.
 
-## Additional exports
+The browser scales the SVG through its `viewBox`. Remove any resize handlers
+that rebuild the diagram. A numeric third constructor argument still sets a
+fixed pixel width. Use `resize(width)` to set it later or `resize()` to fill
+the container again. Call `destroy()` when removing a board.
 
-`Instrument`, `validateInstrument`, `TrasteNoteEventDetail`, and the note helper
-functions are exported from the package entry point. Existing exports remain.
+To prevent a layout shift, reserve space before first paint using
+`fretboardAspectRatio(instrument)`. See [sizing examples](README.md#sizing-and-layout-stability)
+for CSS ratios and padded containers.
 
-The uploaded source archive did not include a package manifest, so its package
-version cannot be updated here. These changes are intended for a breaking 2.x
-release because of the `drawNotes()` behavior change.
+## Check custom instruments and event handlers
 
-## Bun build workflow
+- Supply octave-qualified tuning notes, one positive gauge per string and a fret range within MIDI 0–127. Run `validateInstrument(config)` to check a configuration before drawing.
+- Note filters match pitch classes across octaves. Lowercase `b` and `bb` display as B and B♭.
+- Listen for the bubbling `traste:note` event on the container to handle clicks on circles and labels as well as Enter and Space. The detail contains `note`, `midi`, `string` and `fret`. Both indexes are zero-based.
 
-This project uses Bun for dependency installation and script execution.
+## Use the public entry point
 
-```sh
-# Install dependencies and create/update bun.lock
-bun install
+Import named exports from `traste` with ES modules or CommonJS. TypeScript
+resolves declarations automatically. Replace deep source imports with package
+imports. The browser scripts `dist/traste.js` and `dist/traste.min.js` still
+provide the global `traste` object.
 
-# Build the browser bundles and TypeScript declarations
-bun run build
-
-# Start the esbuild development server
-bun run serve
-```
-
-The build still uses esbuild to generate the existing `traste` IIFE global.
-Bun runs the build script and local TypeScript/esbuild executables. TypeScript
-still emits declaration files according to `tsconfig.json`.
-
-Commit `bun.lock` so installs are reproducible. Generate it with `bun install`;
-it is not included in this archive because Bun is not installed in the build
-container used to prepare these files.
+The [README](README.md) covers the bass preset, note helpers, TypeScript types
+and Bun development commands.

@@ -1,76 +1,142 @@
 # traste
 
-> A library for rendering guitar and ukulele fretboard diagrams as SVG elements.
+> A library for rendering guitar, bass and ukulele fretboard diagrams as SVG elements.
 
 ![Ukulele Fretboard](img/ukulele-fretboard.png 'UkeAlong.com Ukulele Fretboard')
 
-## Install
+This branch documents the upcoming 2.0.0 release. For the published version, see
+[1.0.0](https://github.com/yaph/traste/tree/1.0.0). See [MIGRATION.md](MIGRATION.md)
+for changes to note drawing and sizing.
 
-```sh
-npm install traste
-```
+## Install and use
 
-## Usage
+Install with `npm install traste` or `bun add traste`. To try 2.0.0 before
+publication, build the checkout as described below and run `npm pack`. Install
+the resulting tarball in your application.
 
-Create a `Fretboard` instance with an instrument and a selector. The fretboard is rendered immediately on construction. Call `drawNotes()` or `drawNoteAtPosition()` to add notes.
+Create a container such as `<div id="board"></div>`. Once it exists, use the
+ES module in your application to draw an E-flat major chord.
 
 ```js
-const uke1 = new traste.Fretboard(traste.ukulele, '#fretboard');
-uke1.drawNotes();
+import { Fretboard, ukulele } from 'traste';
 
-const uke2 = new traste.Fretboard(traste.ukulele, '#fretboard-eb');
-uke2.drawNotes(['Eb', 'G', 'Bb']);
-
-const uke3 = new traste.Fretboard(traste.ukulele, '#fretboard-positions');
-uke3.drawNoteAtPosition('Eb', 2, 3);
-uke3.drawNoteAtPosition('G', 1, 3);
+const board = new Fretboard(ukulele, '#board');
+board.drawNotes(['Eb', 'G', 'Bb']);
 ```
 
-Width defaults to 95% of the container's width and can be passed as an optional third argument to the constructor.
+For CommonJS, use `const { Fretboard, ukulele } = require('traste')`.
+Rendering requires a browser DOM. TypeScript declarations are included.
 
-### Instruments
+For a plain HTML page, copy `dist/traste.min.js` alongside the page.
+Both browser bundles expose the global `traste` object.
 
-Three instruments are included: `traste.bass`, `traste.guitar` and `traste.ukulele`. They are plain objects implementing the `Instrument` interface, so you can define custom instruments:
+```html
+<div id="uke"></div>
+<script src="./traste.min.js"></script>
+<script>
+    const uke = new traste.Fretboard(traste.ukulele, '#uke');
+    uke.drawNotes();
+</script>
+```
+
+## Sizing and layout stability
+
+By default the SVG fills the container's content width. Its height and labels
+scale proportionally, with no minimum width. The SVG keeps the same elements
+and keyboard focus as the container changes size.
+
+Reserve space before the first paint to prevent layout shifts. The helper
+returns width divided by height. Use it when generating markup or before
+rendering the board.
+
+```js
+import { Fretboard, fretboardAspectRatio, guitar } from 'traste';
+
+const slot = document.querySelector('#guitar');
+slot.style.aspectRatio = String(fretboardAspectRatio(guitar));
+const guitarBoard = new Fretboard(guitar, '#guitar');
+guitarBoard.drawNotes();
+```
+
+If JavaScript loads after first paint, include the ratio in the initial HTML
+or CSS. For the built-in guitar use `aspect-ratio: 40 / 13`. For the built-in
+ukulele and bass use `aspect-ratio: 40 / 9`. Put padding on an outer wrapper
+or use `box-sizing: content-box` on the slot so the ratio describes the SVG area.
+
+For a fixed width in pixels, pass a third argument, for example
+`new Fretboard(ukulele, '#board', 240)`. Choose a width that fits the available
+space. Call `board.resize(320)` to change it or `board.resize()` to restore
+responsive sizing.
+
+## Drawing notes
+
+| Method | Effect |
+|---|---|
+| `new Fretboard(instrument, selector, width?)` | Append an SVG without notes to the first matching element. |
+| `drawNotes(notes?)` | Replace the visible notes. Omit the list to show all positions. |
+| `addNotes(notes?)` | Add matching notes while keeping other positions. Omit the list to add all positions. |
+| `drawNoteAtPosition(note, string, fret)` | Set the label at one position, replacing any previous note there. |
+| `clearNotes()` | Remove all notes while keeping the board. |
+| `resize(width?)` | Set a finite, non-negative pixel width or return to automatic sizing. |
+| `destroy()` | Remove this board. Calling it again is safe. Other methods then throw. |
+
+String and fret indexes start at zero. String 0 is the top string in the
+diagram. Fret 0 is the open string. Filters match by pitch class, so
+`drawNotes(['Bb2'])` shows every B-flat position with the label B♭2.
+
+## Instruments
+
+Use `guitar`, `bass`, `ukulele` or a custom `Instrument`. This example changes
+the ukulele's fourth string to low G.
 
 ```ts
-import { Instrument } from 'traste';
+import { ukulele, validateInstrument, type Instrument } from 'traste';
 
-const ukulele_low_g: Instrument = {
-    tuning: ['A4', 'E4', 'C4', 'G3'],
-    string_gauges: [0.024, 0.031, 0.037, 0.041],
-    fret_count: 12,
-    fret_markers: [5, 7, 10, 12]
-};
+const lowG: Instrument = { ...ukulele, tuning: ['A4', 'E4', 'C4', 'G3'] };
+validateInstrument(lowG);
 ```
 
-### Events
+The constructor validates and copies the configuration. Each tuning entry needs
+an octave and a matching positive, finite value in `string_gauges`. The open
+strings and all fretted positions must fall within MIDI 0–127. Use a non-negative
+integer for `fret_count` and positive integers for `fret_markers`. Markers above
+the last fret are ignored.
 
-Clicking a note circle dispatches a `traste:note` custom event on the clicked element. The event bubbles, so you can listen on the container element.
+## Events
+
+Click a note or focus it and press Enter or Space. The bubbling `traste:note`
+event carries a `TrasteNoteEventDetail` object. The note preserves the supplied
+spelling. MIDI comes from the open string and fret, even for custom labels.
 
 ```js
-document.querySelector('#fretboard').addEventListener('traste:note', (e) => {
-    const { note, midi, string, fret } = e.detail;
-    console.log(`${note} (MIDI ${midi}) at string ${string}, fret ${fret}`);
+document.querySelector('#board').addEventListener('traste:note', event => {
+    const { note, midi, string, fret } = event.detail;
+    console.log(note, midi, string, fret);
 });
 ```
 
-The event detail contains:
+## Note helpers
 
-| Property | Description |
-|---|---|
-| `note` | Note name, e.g. `'Eb'` |
-| `midi` | MIDI note number with correct octave, e.g. `63` |
-| `string` | String index (0 = highest string) |
-| `fret` | Fret index (0 = open string) |
+- `noteIndex(name)` returns a chromatic index from A (0) to G♯ (11), ignoring octaves.
+- `noteAtPosition(rootIndex, position, notes?)` transposes by semitones. With a filter it returns the first matching spelling or `null`.
+- `noteLabel(name)` formats a display label. For example, `bb` becomes B♭ and `c#4` becomes C♯4.
 
-### API
+## Development
 
-| Method | Description |
-|---|---|
-| `constructor(instrument, selector, width?)` | Render the fretboard SVG into the matched element |
-| `drawNotes(notes?)` | Draw all notes, or only those in the given array |
-| `drawNoteAtPosition(note, string, fret)` | Draw a single note at a specific string and fret index |
-| `clearNotes()` | Remove all drawn notes from the fretboard |
+Use Bun, Node.js, npm and tar. For the browser tests, install Chromium with
+`bunx playwright-core install chromium` after installing dependencies or set
+`CHROMIUM_PATH` to an existing Chrome or Chromium executable.
+
+```sh
+bun install --frozen-lockfile
+bun run typecheck
+bun run build
+bun test
+bun run serve
+```
+
+Open `/examples/index.html` on the development server. The server watches the
+unminified browser bundle. Run the full build before testing or packing.
 
 ## Demo
 
