@@ -93,3 +93,26 @@ test('explicit width can be smaller than the former minimum', async () => {
     expect((await page.locator('svg').boundingBox())?.width).toBe(240);
     await page.close();
 });
+
+test('resizing preserves focus, note identity, DOM order and the viewBox', async () => {
+    const page = await boardPage();
+    await page.evaluate(`uke.drawNotes();
+        window.nodes = [...document.querySelectorAll('.note')];
+        window.originalViewBox = document.querySelector('svg').getAttribute('viewBox');
+        nodes[4].focus();
+        document.querySelector('#board').style.width = '300px'`);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    for (const [action, width] of [['', 300], ['uke.resize(180)', 180], ['uke.resize()', 300]] as const) {
+        if (action) await page.evaluate(action);
+        expect((await page.locator('svg').boundingBox())?.width).toBe(width);
+        expect(await page.evaluate(`document.activeElement === nodes[4] &&
+            document.querySelector('svg').getAttribute('viewBox') === originalViewBox &&
+            document.querySelectorAll('.note').length === nodes.length &&
+            nodes.every((node, i) => node === document.querySelectorAll('.note')[i])`)).toBe(true);
+    }
+    await expect(page.evaluate('uke.resize(-1)')).rejects.toThrow('width');
+    await page.evaluate('uke.destroy()');
+    await expect(page.evaluate('uke.resize()')).rejects.toThrow('destroyed');
+    expect(await page.locator('svg').count()).toBe(0);
+    await page.close();
+});

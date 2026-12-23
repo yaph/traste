@@ -100,9 +100,6 @@ export class Fretboard {
     };
     private groups!: Record<GroupName, SvgSelection<SVGGElement>>;
     private noteGroups = new Map<NotePositionKey, SvgSelection<SVGGElement>>();
-    private notesByPosition = new Map<NotePositionKey, string>();
-    private resizeObserver?: ResizeObserver;
-    private renderedWidth = 0;
     private destroyed = false;
 
     /**
@@ -134,15 +131,11 @@ export class Fretboard {
         this.container = node as Element;
 
         this.render(width);
-        if (typeof width === 'undefined') this.observeContainer();
     }
 
 
-    private boardWidth(requestedWidth?: number): number {
-        const width = typeof requestedWidth === 'undefined'
-            ? this.container.getBoundingClientRect().width
-            : requestedWidth;
-
+    private svgWidth(width?: number): number | string {
+        if (width === undefined) return '100%';
         if (!Number.isFinite(width) || width < 0) {
             throw new RangeError('Fretboard width must be a finite, non-negative number.');
         }
@@ -152,14 +145,10 @@ export class Fretboard {
 
 
     private render(requestedWidth?: number): void {
-        const width = this.boardWidth(requestedWidth) || 1;
-
-        // Replacing only this instance's SVG avoids removing unrelated content
-        // that may share the container.
-        this.svg?.remove();
-        this.noteGroups.clear();
-
-        const fret_distance = width / (this.instrument.fret_count + 1);
+        const svgWidth = this.svgWidth(requestedWidth);
+        // Keep geometry in SVG units regardless of the displayed pixel width.
+        const fret_distance = 100;
+        const width = fret_distance * (this.instrument.fret_count + 1);
         const string_distance = fret_distance * STRING_SPACING;
         const margin_horizontal = fret_distance * 0.8;
         const margin_vertical = string_distance * 0.5;
@@ -168,7 +157,7 @@ export class Fretboard {
         this.svg = asSelection(this.container).append('svg')
             .attr('class', 'fretboard')
             .style('display', 'block')
-            .attr('width', requestedWidth ?? '100%')
+            .attr('width', svgWidth)
             .attr('viewBox', `0 0 ${width} ${height}`);
 
         this.dim = {
@@ -189,25 +178,6 @@ export class Fretboard {
         this.drawFrets();
         this.drawFretMarkers(height - margin_vertical);
         this.drawStrings(width - margin_horizontal * 1.2);
-
-        this.renderedWidth = width;
-        for (const [key, note] of this.notesByPosition) {
-            const [stringIndex, fretIndex] = key.split(':').map(Number);
-            this.renderNoteAtPosition(note, stringIndex, fretIndex);
-        }
-    }
-
-
-    private observeContainer(): void {
-        if (typeof ResizeObserver === 'undefined' || this.resizeObserver) return;
-
-        this.resizeObserver = new ResizeObserver(() => {
-            const nextWidth = this.boardWidth();
-            if (Math.abs(nextWidth - this.renderedWidth) > 0.5) {
-                this.render();
-            }
-        });
-        this.resizeObserver.observe(this.container);
     }
 
 
@@ -215,12 +185,6 @@ export class Fretboard {
         if (this.destroyed) {
             throw new Error('This fretboard has been destroyed and can no longer be used.');
         }
-    }
-
-
-    private stopObservingContainer(): void {
-        this.resizeObserver?.disconnect();
-        this.resizeObserver = undefined;
     }
 
 
@@ -393,8 +357,6 @@ export class Fretboard {
         this.assertPosition(string_idx, fret_idx);
         noteIndex(note); // Validate the note spelling before passing it to the color helper.
 
-        const key = this.positionKey(string_idx, fret_idx);
-        this.notesByPosition.set(key, note);
         this.renderNoteAtPosition(note, string_idx, fret_idx);
     }
 
@@ -440,37 +402,22 @@ export class Fretboard {
         this.assertActive();
         this.groups.notes.selectAll('*').remove();
         this.noteGroups.clear();
-        this.notesByPosition.clear();
     }
 
 
-    /**
-     * Recalculate and redraw the board while preserving displayed notes.
-     *
-     * When a width is supplied, automatic container observation is disabled
-     * until `resize()` is called again without a width. Without an argument,
-     * the current container width is measured and automatic observation resumes.
-     */
+    /** Set a fixed pixel width, or omit it to fill the container again. */
     resize(width?: number): void {
-        if (typeof width !== 'undefined') {
-            this.stopObservingContainer();
-            this.render(width);
-            return;
-        }
-
-        this.render();
-        this.observeContainer();
+        this.assertActive();
+        this.svg?.attr('width', this.svgWidth(width));
     }
 
 
-    /** Disconnect automatic resizing and remove this instance's SVG. */
+    /** Remove this instance's SVG. */
     destroy(): void {
         if (this.destroyed) return;
-        this.stopObservingContainer();
         this.svg?.remove();
         this.svg = undefined;
         this.noteGroups.clear();
-        this.notesByPosition.clear();
         this.destroyed = true;
     }
 }
